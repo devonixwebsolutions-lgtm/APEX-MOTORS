@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>APEX MOTORS | Overdrive</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Syncopate:wght@400;700&family=Montserrat:wght@200;300;400;600&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-color: #030303;
+            --accent-color: #ff003c; /* Default Red */
+            --text-color: #ffffff;
+            --glass: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.08);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; cursor: none; }
+        
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'Montserrat', sans-serif;
+            overflow-x: hidden;
+            width: 100vw;
+        }
+
+        /* --- TYPOGRAPHY & UTILS --- */
+        h1, h2, h3 { font-family: 'Orbitron', sans-serif; text-transform: uppercase; }
+        
+        .highlight { color: var(--accent-color); text-shadow: 0 0 20px var(--accent-color); }
+        
+        .reveal-text {
+            overflow: hidden;
+            display: block;
+        }
+        
+        .reveal-text span {
+            display: inline-block;
+            transform: translateY(110%);
+            transition: transform 0.8s cubic-bezier(0.76, 0, 0.24, 1);
+        }
+        
+        .reveal-text.active span {
+            transform: translateY(0);
+        }
+
+        /* --- CUSTOM CURSOR --- */
+        .cursor-dot, .cursor-outline {
+            position: fixed; top: 0; left: 0; transform: translate(-50%, -50%);
+            border-radius: 50%; z-index: 9999; pointer-events: none; mix-blend-mode: difference;
+        }
+        .cursor-dot { width: 8px; height: 8px; background: white; }
+        .cursor-outline { width: 40px; height: 40px; border: 1px solid white; transition: width 0.2s, height 0.2s; }
+
+        /* --- PRELOADER --- */
+        #preloader {
+            position: fixed; inset: 0; background: #000; z-index: 10000;
+            display: flex; justify-content: center; align-items: center; flex-direction: column;
+        }
+        .loader-text { font-size: 1.5rem; letter-spacing: 10px; margin-bottom: 20px; font-family: 'Syncopate'; }
+        .loader-bar { width: 300px; height: 2px; background: #222; }
+        .loader-progress { width: 0%; height: 100%; background: var(--accent-color); }
+
+        /* --- CANVAS --- */
+        #webgl-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; opacity: 0.6; }
+
+        /* --- NAV --- */
+        nav {
+            position: fixed; top: 0; width: 100%; padding: 2rem 4rem; display: flex;
+            justify-content: space-between; align-items: center; z-index: 100; mix-blend-mode: exclusion;
+        }
+        .logo { font-weight: 900; letter-spacing: 2px; font-size: 1.5rem; }
+        .menu-btn { border: 1px solid white; padding: 10px 30px; border-radius: 50px; transition: 0.3s; text-transform: uppercase; font-size: 0.8rem; }
+        .menu-btn:hover { background: white; color: black; }
+
+        /* --- HERO --- */
+        .hero { height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; position: relative; text-align: center; }
+        .hero h1 { font-size: 7vw; line-height: 0.9; margin-bottom: 2rem; pointer-events: none; }
+        .hero p { font-size: 1.2rem; letter-spacing: 4px; opacity: 0.7; }
+
+        /* --- HORIZONTAL SHOWCASE --- */
+        .showcase-wrapper { width: 100%; overflow: hidden; }
+        .showcase-container { width: 500%; height: 100vh; display: flex; flex-wrap: nowrap; }
+        .panel { width: 100vw; height: 100vh; display: flex; justify-content: center; align-items: center; position: relative; }
+        
+        .car-card {
+            width: 70%; height: 60%; background: var(--glass); backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border); border-radius: 4px; overflow: hidden;
+            position: relative; transform-style: preserve-3d; transition: transform 0.1s;
+        }
+        .car-image { width: 100%; height: 70%; object-fit: cover; }
+        .car-details { padding: 2rem; display: flex; justify-content: space-between; align-items: end; background: rgba(0,0,0,0.8); position: absolute; bottom: 0; width: 100%; }
+        .car-title { font-size: 2rem; color: var(--accent-color); }
+
+        /* --- INTERIOR SECTION (Parallax Zoom) --- */
+        .interior-section {
+            height: 100vh; display: flex; align-items: center; padding: 0 5rem; position: relative; overflow: hidden;
+        }
+        .interior-content {
+            width: 50%; z-index: 2; position: relative;
+        }
+        .interior-visual {
+            position: absolute; right: -10%; top: 0; width: 80%; height: 100%;
+            background-image: url('./images.jpg');
+            background-size: cover; background-position: center; z-index: 1;
+            filter: grayscale(100%) contrast(120%);
+        }
+        .interior-title { font-size: 4rem; margin-bottom: 2rem; line-height: 1; }
+        .interior-desc { font-size: 1.1rem; line-height: 1.8; margin-bottom: 2rem; max-width: 400px; opacity: 0.8; }
+
+        /* --- AERODYNAMICS (SVG Draw) --- */
+        .aero-section {
+            height: 100vh; display: flex; justify-content: center; align-items: center; position: relative;
+            background: radial-gradient(circle at center, #111, #000);
+        }
+        .wind-tunnel {
+            position: absolute; width: 100%; height: 100%;
+        }
+        .aero-lines {
+            fill: none; stroke: var(--accent-color); stroke-width: 2;
+            stroke-dasharray: 1000; stroke-dashoffset: 1000; /* Hidden initially */
+            opacity: 0.3;
+        }
+        .aero-text {
+            position: absolute; z-index: 10; text-align: center;
+            text-shadow: 0 0 20px black;
+        }
+        .aero-text h2 { font-size: 5rem; margin-bottom: 1rem; }
+
+        /* --- LEGION (Testimonials) --- */
+        .legion-section {
+            min-height: 100vh; padding: 10rem 5rem; background: #080808;
+        }
+        .legion-header { font-size: 3rem; margin-bottom: 5rem; text-align: center; }
+        .cards-container { display: flex; gap: 2rem; flex-wrap: wrap; justify-content: center; }
+        .legion-card {
+            flex: 0 0 300px; height: 400px; background: #111; padding: 2rem; border: 1px solid #222;
+            display: flex; flex-direction: column; justify-content: space-between; transform-style: preserve-3d;
+            transition: transform 0.5s, box-shadow 0.5s;
+        }
+        .legion-card:hover {
+            transform: translateY(-20px) rotateX(5deg);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            border-color: var(--accent-color);
+        }
+        .avatar { width: 60px; height: 60px; border-radius: 50%; background: #333; margin-bottom: 1rem; overflow: hidden; }
+        .avatar img { width: 100%; height: 100%; object-fit: cover; }
+        .quote { font-style: italic; color: #aaa; }
+        .owner-name { font-weight: 700; color: white; font-family: 'Orbitron'; }
+
+        /* --- CONTACT / MAGNETIC --- */
+        .contact-section { height: 80vh; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+        .magnetic-btn {
+            background: transparent; color: white; border: 1px solid white; padding: 20px 60px;
+            font-size: 1.2rem; text-transform: uppercase; font-family: 'Orbitron'; letter-spacing: 2px;
+            margin-top: 3rem; position: relative; overflow: hidden; transition: color 0.3s;
+        }
+        .magnetic-btn::before {
+            content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--accent-color); transform: scaleX(0); transform-origin: right;
+            transition: transform 0.4s cubic-bezier(0.86, 0, 0.07, 1); z-index: -1;
+        }
+        .magnetic-btn:hover::before { transform: scaleX(1); transform-origin: left; }
+        .magnetic-btn:hover { color: black; border-color: var(--accent-color); }
+
+        /* --- FOOTER --- */
+        footer { height: 40vh; border-top: 1px solid #222; display: flex; flex-direction: column; justify-content: center; align-items: center; background: #000; }
+
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            .hero h1 { font-size: 12vw; }
+            .interior-content { width: 100%; background: rgba(0,0,0,0.8); padding: 2rem; }
+            .interior-visual { opacity: 0.3; }
+            .aero-text h2 { font-size: 3rem; }
+            /* --- EXTRA RESPONSIVENESS (ADDED ONLY) --- */
+
+/* Large tablets & small laptops */
+@media (max-width: 1024px) {
+    nav { padding: 1.5rem 2rem; }
+    .hero h1 { font-size: 9vw; }
+    .car-card { width: 85%; height: 65%; }
+    .interior-title { font-size: 3rem; }
+    .interior-desc { font-size: 1rem; }
+    .legion-section { padding: 8rem 3rem; }
+}
+
+/* Tablets */
+@media (max-width: 768px) {
+    .showcase-container { width: 500vw; }
+    .panel { flex-direction: column; }
+    .car-card { width: 90%; height: 70%; }
+
+    .interior-section {
+        padding: 0 2rem;
+        text-align: center;
+    }
+
+    .interior-title { font-size: 2.5rem; }
+    .interior-desc { margin: 0 auto 2rem auto; }
+
+    .aero-text h2 { font-size: 2.5rem; }
+
+    .legion-card {
+        flex: 0 0 90%;
+        height: auto;
+    }
+
+    nav {
+        padding: 1rem 1.5rem;
+    }
+}
+
+/* Phones */
+@media (max-width: 480px) {
+    nav {
+        padding: 1rem;
+    }
+
+    .logo {
+        font-size: 1.1rem;
+    }
+
+    .menu-btn {
+        padding: 8px 18px;
+        font-size: 0.7rem;
+    }
+
+    .hero h1 {
+        font-size: 14vw;
+        line-height: 1;
+    }
+
+    .hero p {
+        font-size: 0.9rem;
+        letter-spacing: 2px;
+    }
+
+    .car-card {
+        width: 95%;
+        height: 75%;
+    }
+
+    .car-title {
+        font-size: 1.3rem;
+    }
+
+    .interior-title {
+        font-size: 2rem;
+    }
+
+    .interior-desc {
+        font-size: 0.95rem;
+    }
+
+    .aero-text h2 {
+        font-size: 2rem;
+    }
+
+    .legion-header {
+        font-size: 2rem;
+    }
+
+    .contact-section {
+        height: auto;
+        padding: 5rem 1.5rem;
+    }
+
+    .magnetic-btn {
+        padding: 15px 40px;
+        font-size: 1rem;
+    }
+
+    footer {
+        height: auto;
+        padding: 4rem 1rem;
+    }
+}
+
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Custom Cursor -->
+    <div class="cursor-dot"></div>
+    <div class="cursor-outline"></div>
+
+    <!-- Preloader -->
+    <div id="preloader">
+        <div class="loader-text">LOADING APEX OS</div>
+        <div class="loader-bar"><div class="loader-progress"></div></div>
+    </div>
+
+    <!-- WebGL Background -->
+    <canvas id="webgl-canvas"></canvas>
+
+    <!-- Navigation -->
+    <nav>
+        <div class="logo">APEX<span class="highlight">.</span></div>
+        <div class="menu-btn">Menu</div>
+    </nav>
+
+    <main>
+        <!-- HERO -->
+        <section class="hero">
+            <div class="reveal-text"><h1>DOMINATE<br><span class="highlight">REALITY</span></h1></div>
+            <p class="reveal-text" style="transition-delay: 0.2s;"><span>THE FUTURE OF HYPER-AUTOMOTIVE</span></p>
+        </section>
+
+        <!-- HORIZONTAL SHOWCASE -->
+        <section class="showcase-wrapper">
+            <div class="showcase-container">
+                <div class="panel">
+                    <div class="car-card tilt-element">
+                        <img src="./1128_T008 (1).jpg" class="car-image" alt="Car 1">
+                        <div class="car-details">
+                            <div class="car-title">SPECTRE V8</div>
+                            <div style="font-family:'Orbitron'">$320,000</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="panel">
+                    <div class="car-card tilt-element">
+                        <img src="./pic2.jpg" class="car-image" alt="Car 2">
+                        <div class="car-details">
+                            <div class="car-title">VOID SUV</div>
+                            <div style="font-family:'Orbitron'">$180,000</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="panel">
+                    <div class="car-card tilt-element">
+                        <img src="./pic1.jpg" class="car-image" alt="Car 3">
+                        <div class="car-details">
+                            <div class="car-title">NEBULA EV</div>
+                            <div style="font-family:'Orbitron'">$500,000</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="panel">
+                    <div class="car-card tilt-element">
+                        <img src="./pic3.jpg" class="car-image" alt="Car 4">
+                        <div class="car-details">
+                            <div class="car-title">WRAITH GT</div>
+                            <div style="font-family:'Orbitron'">$950,000</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- INTERIOR (Parallax) -->
+        <section class="interior-section">
+            <div class="interior-visual parallax-img"></div>
+            <div class="interior-content">
+                <h2 class="interior-title">COCKPIT<br><span class="highlight">CONTROL</span></h2>
+                <p class="interior-desc">
+                    Hand-stitched Nappa leather meets military-grade HUD displays. 
+                    Every button is tactile, every screen is curved, every moment inside is pure isolation from the outside world.
+                </p>
+                <div style="display:flex; gap: 20px;">
+                    <div class="stat-box">
+                        <h3 class="highlight">120</h3>
+                        <small>DB SOUND INSULATION</small>
+                    </div>
+                    <div class="stat-box">
+                        <h3 class="highlight">8K</h3>
+                        <small>RESOLUTION DISPLAY</small>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- AERODYNAMICS (SVG Drawing) -->
+        <section class="aero-section">
+            <svg class="wind-tunnel" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid slice">
+                <!-- Complex Curves representing air flow -->
+                <path class="aero-lines" d="M0,300 Q250,250 500,300 T1000,300" />
+                <path class="aero-lines" d="M0,280 Q250,230 500,280 T1000,280" />
+                <path class="aero-lines" d="M0,320 Q250,270 500,320 T1000,320" />
+                <path class="aero-lines" d="M0,250 Q250,200 500,250 T1000,250" />
+                <path class="aero-lines" d="M0,350 Q250,300 500,350 T1000,350" />
+                <path class="aero-lines" d="M0,200 Q250,150 500,200 T1000,200" />
+                <path class="aero-lines" d="M0,400 Q250,350 500,400 T1000,400" />
+            </svg>
+            <div class="aero-text">
+                <h2 class="reveal-text"><span>0.21 Cd</span></h2>
+                <p class="reveal-text" style="transition-delay: 0.2s;"><span>SLICING THE AIR</span></p>
+            </div>
+        </section>
+
+        <!-- TESTIMONIALS (3D Cards) -->
+        <section class="legion-section">
+            <h2 class="legion-header reveal-text"><span>THE LEGION</span></h2>
+            <div class="cards-container">
+                <div class="legion-card hover-3d">
+                    <div class="avatar"><img src="https://picsum.photos/seed/person1/100/100" alt="User"></div>
+                    <p class="quote">"I've driven everything from Ferrari to Bugatti. The Apex Spectre is on another level of aggression."</p>
+                    <div class="owner-name">ALEXANDER K.</div>
+                </div>
+                <div class="legion-card hover-3d">
+                    <div class="avatar"><img src="https://picsum.photos/seed/person2/100/100" alt="User"></div>
+                    <p class="quote">"The silence of the electric motor coupled with that acceleration is terrifyingly beautiful."</p>
+                    <div class="owner-name">SARAH J.</div>
+                </div>
+                <div class="legion-card hover-3d">
+                    <div class="avatar"><img src="https://picsum.photos/seed/person3/100/100" alt="User"></div>
+                    <p class="quote">"It's not a car. It's a weapon. The UI system is years ahead of Tesla."</p>
+                    <div class="owner-name">MICHAEL R.</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- CTA -->
+        <section class="contact-section">
+            <h2 class="reveal-text" style="font-size: 4rem;"><span>READY TO ASCEND?</span></h2>
+            <button class="magnetic-btn">CONFIGURE YOURS</button>
+        </section>
+    </main>
+
+    <footer>
+        <div class="logo" style="font-size: 2rem;">APEX</div>
+        <p style="color: #444; margin-top: 20px;">&copy; 2024 APEX MOTORS. HIGH PERFORMANCE DIVISION.</p>
+    </footer>
+
+    <!-- SCRIPTS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/studio-freight/lenis@1.0.29/bundled/lenis.min.js"></script>
+
+    <script>
+        // --- PRELOADER ---
+        const preloader = document.getElementById('preloader');
+        const progress = document.querySelector('.loader-progress');
+        
+        let loadVal = 0;
+        const interval = setInterval(() => {
+            loadVal += Math.random() * 10;
+            if(loadVal >= 100) {
+                loadVal = 100;
+                clearInterval(interval);
+                gsap.to(preloader, {
+                    yPercent: -100,
+                    duration: 1.2,
+                    ease: "power4.inOut",
+                    onComplete: initSite
+                });
+            }
+            progress.style.width = loadVal + '%';
+        }, 50);
+
+        function initSite() {
+            // Reveal Hero
+            document.querySelectorAll('.hero .reveal-text').forEach(el => el.classList.add('active'));
+            initAnimations();
+        }
+
+        // --- CURSOR ---
+        const cursorDot = document.querySelector('.cursor-dot');
+        const cursorOutline = document.querySelector('.cursor-outline');
+        
+        window.addEventListener('mousemove', (e) => {
+            cursorDot.style.left = `${e.clientX}px`;
+            cursorDot.style.top = `${e.clientY}px`;
+            
+            gsap.to(cursorOutline, {
+                x: e.clientX,
+                y: e.clientY,
+                duration: 0.15,
+                ease: "power2.out"
+            });
+        });
+
+        document.querySelectorAll('a, button, .car-card').forEach(el => {
+            el.addEventListener('mouseenter', () => {
+                gsap.to(cursorOutline, { scale: 2, duration: 0.3 });
+            });
+            el.addEventListener('mouseleave', () => {
+                gsap.to(cursorOutline, { scale: 1, duration: 0.3 });
+            });
+        });
+
+        // --- THREE.JS (Intensified) ---
+        const initThree = () => {
+            const canvas = document.querySelector('#webgl-canvas');
+            const scene = new THREE.Scene();
+            // Fog for depth
+            scene.fog = new THREE.FogExp2(0x030303, 0.001);
+
+            const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+            camera.position.z = 10;
+
+            const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); // Clamp for performance
+
+            // Geometric Particles (Torus Knot shape)
+            const geometry = new THREE.TorusKnotGeometry(10, 3, 100, 16);
+            const material = new THREE.PointsMaterial({ color: 0xff003c, size: 0.05 });
+            const torusKnot = new THREE.Points(geometry, material);
+            scene.add(torusKnot);
+
+            // Starfield Background
+            const starsGeo = new THREE.BufferGeometry();
+            const starsCount = 2000;
+            const posArray = new Float32Array(starsCount * 3);
+            for(let i=0; i<starsCount*3; i++) {
+                posArray[i] = (Math.random() - 0.5) * 100;
+            }
+            starsGeo.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+            const starsMat = new THREE.PointsMaterial({ size: 0.03, color: 0xffffff, transparent: true, opacity: 0.5 });
+            const stars = new THREE.Points(starsGeo, starsMat);
+            scene.add(stars);
+
+            // Animation Loop
+            const clock = new THREE.Clock();
+            const animate = () => {
+                const time = clock.getElapsedTime();
+                
+                torusKnot.rotation.x = time * 0.1;
+                torusKnot.rotation.y = time * 0.2;
+                
+                stars.rotation.y = time * 0.05;
+                
+                // Subtle camera movement
+                camera.position.x = Math.sin(time * 0.5) * 0.5;
+                camera.position.y = Math.cos(time * 0.3) * 0.5;
+
+                renderer.render(scene, camera);
+                requestAnimationFrame(animate);
+            };
+            animate();
+
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth/window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+        };
+        initThree();
+
+        // --- SMOOTH SCROLL ---
+        const lenis = new Lenis({ duration: 1.2, easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)) });
+        function raf(time) { lenis.raf(time); requestAnimationFrame(raf); }
+        requestAnimationFrame(raf);
+
+        // --- GSAP ANIMATIONS ---
+        gsap.registerPlugin(ScrollTrigger);
+
+        function initAnimations() {
+            
+            // 1. Horizontal Showcase
+            const sections = gsap.utils.toArray(".panel");
+            gsap.to(sections, {
+                xPercent: -100 * (sections.length - 1),
+                ease: "none",
+                scrollTrigger: {
+                    trigger: ".showcase-container",
+                    pin: true,
+                    scrub: 1,
+                    snap: 1 / (sections.length - 1),
+                    end: () => "+=" + document.querySelector(".showcase-container").offsetWidth
+                }
+            });
+
+            // 2. Interior Parallax (Image moves slower than scroll)
+            gsap.to(".parallax-img", {
+                yPercent: 30,
+                ease: "none",
+                scrollTrigger: {
+                    trigger: ".interior-section",
+                    start: "top bottom",
+                    end: "bottom top",
+                    scrub: true
+                }
+            });
+            
+            // Reveal text in interior
+            ScrollTrigger.create({
+                trigger: ".interior-section",
+                start: "top 60%",
+                onEnter: () => {
+                    document.querySelector('.interior-content h2').parentElement.classList.add('active');
+                    gsap.from(".interior-content h2", { y: 50, opacity: 0, duration: 1 });
+                }
+            });
+
+            // 3. Aerodynamics SVG Drawing
+            // Calculate path length
+            const paths = document.querySelectorAll('.aero-lines');
+            paths.forEach(path => {
+                const length = path.getTotalLength();
+                path.style.strokeDasharray = length;
+                path.style.strokeDashoffset = length;
+                
+                gsap.to(path, {
+                    strokeDashoffset: 0,
+                    ease: "none",
+                    scrollTrigger: {
+                        trigger: ".aero-section",
+                        start: "top 60%",
+                        end: "bottom 40%",
+                        scrub: 1.5
+                    }
+                });
+            });
+
+            // Text reveal in aero
+            ScrollTrigger.create({
+                trigger: ".aero-text",
+                start: "top 70%",
+                onEnter: () => document.querySelectorAll('.aero-text .reveal-text').forEach(el => el.classList.add('active'))
+            });
+
+            // 4. Legion Cards Staggered 3D Entrance
+            gsap.from(".legion-card", {
+                y: 100,
+                rotationX: -45,
+                opacity: 0,
+                duration: 1,
+                stagger: 0.2,
+                scrollTrigger: {
+                    trigger: ".cards-container",
+                    start: "top 80%"
+                }
+            });
+
+            // 5. Magnetic Button Logic
+            const btn = document.querySelector('.magnetic-btn');
+            btn.addEventListener('mousemove', (e) => {
+                const rect = btn.getBoundingClientRect();
+                const x = e.clientX - rect.left - rect.width/2;
+                const y = e.clientY - rect.top - rect.height/2;
+                
+                // Move button slightly towards mouse
+                gsap.to(btn, {
+                    x: x * 0.5,
+                    y: y * 0.5,
+                    duration: 0.3,
+                    ease: "power2.out"
+                });
+            });
+            btn.addEventListener('mouseleave', () => {
+                gsap.to(btn, { x: 0, y: 0, duration: 0.5, ease: "elastic.out(1, 0.3)" });
+            });
+
+            // 6. Text Reveal Triggers for remaining sections
+            const reveals = document.querySelectorAll('.reveal-text:not(.active)');
+            reveals.forEach(el => {
+                ScrollTrigger.create({
+                    trigger: el,
+                    start: "top 80%",
+                    onEnter: () => el.classList.add('active')
+                });
+            });
+        }
+    </script>
+</body>
+</html>
